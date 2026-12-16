@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="shortcut icon" href="https://github.com/youchi1/tmdb-collections/raw/main/Images/favicon.png" type="image/x-icon" />
     <title>TMDB Collections - Stremio Addon</title>
-    <script src="/languages.js"></script>
+    <script src="__BASE_PATH__/languages.js"></script>
     <style>
       body {
         margin: 0;
@@ -616,7 +616,7 @@
       function updateUrlWithConfig() {
         const config = getConfiguration();
         const configParam = encodeURIComponent(JSON.stringify(config));
-        const newUrl = window.location.pathname.split('/')[0] + '/' + configParam + '/configure';
+        const newUrl = '__BASE_PATH__/' + configParam + '/configure';
         window.history.replaceState({}, '', newUrl);
       }
       
@@ -659,7 +659,7 @@
       
       // Function to apply configuration from URL
       function applyConfigurationFromUrl() {
-        const pathParts = window.location.pathname.split('/');
+        const pathParts = window.location.pathname.slice('__BASE_PATH__'.length).split('/');
         if (pathParts.length >= 2 && pathParts[1]) {
           try {
             const configParam = decodeURIComponent(pathParts[1]);
@@ -1032,10 +1032,10 @@
         
         if (forCopy) {
           // For copying, use https URL
-          return "https://" + window.location.host + "/" + configParam + "/manifest.json";
+          return window.location.protocol + "//" + window.location.host + "__BASE_PATH__/" + configParam + "/manifest.json";
         } else {
           // For direct installation, use stremio protocol
-          return "stremio://" + window.location.host + "/" + configParam + "/manifest.json";
+          return "stremio://" + window.location.host + "__BASE_PATH__/" + configParam + "/manifest.json";
         }
       }
       

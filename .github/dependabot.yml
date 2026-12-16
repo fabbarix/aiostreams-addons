@@ -1,0 +1,10 @@
+# Base images and workflow actions only. The addons' own npm dependencies follow their
+# upstream (addons/<name>/README.md "Updating from upstream").
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories: ["/addons/*"]
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}

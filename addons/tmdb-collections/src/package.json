@@ -4,7 +4,7 @@
   "description": "Addon lets you explore TMDB Collections, which are essentially grouped movie series. Discover collections featuring newly released movies or browse catalogs of popular and top-rated collections. You can filter by genre or search collections by actor, director, writer, movie or collection name in any language.",
   "main": "server.js",
   "scripts": {
-    "start": "node -r ./lib/logger server.js",
+    "start": "node server.js",
     "dev": "nodemon server.js --dev",
     "dev:buffer": "nodemon server.js --dev --buffer",
     "format": "prettier --write \"**/*.{js,json,md}\"",
@@ -38,7 +38,6 @@
     "keyv": "^5.3.2",
     "ky": "^1.7.5",
     "moviedb-promise": "^4.0.7",
-    "newrelic": "^12.14.0",
     "node-cron": "^3.0.3"
   },
   "devDependencies": {

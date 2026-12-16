@@ -6,6 +6,11 @@ const PORT = process.env.PORT || 5600;
 const isDevelopment = process.argv.includes("--dev");
 const buffer = process.argv.includes("--buffer");
 
+// Stop at once when the container is told to (as PID 1 node would ignore the signal).
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => process.exit(0));
+}
+
 // create local server
 addon.listen(PORT, () => {
   console.log(`Addon active on port ${PORT}`);

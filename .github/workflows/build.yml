@@ -1,0 +1,91 @@
+# Builds one image per directory in addons/ and smoke-tests it. On main, an image whose version
+# (addons/<name>/addon.json) is not in the registry yet is published as
+# ghcr.io/<owner>/aiostreams-addons/<name>:<version>. Published versions are never overwritten:
+# to release a change, raise the version.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  addons:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        run: |
+          list=$(for f in addons/*/addon.json; do basename "$(dirname "$f")"; done | jq -R . | jq -sc .)
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "addons: $list"
+
+  build:
+    needs: addons
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        addon: ${{ fromJSON(needs.addons.outputs.list) }}
+    env:
+      ADDON: ${{ matrix.addon }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Version
+        id: meta
+        run: |
+          dir=addons/$ADDON
+          [ "$(jq -r .name "$dir/addon.json")" = "$ADDON" ] || { echo "name in $dir/addon.json must be $ADDON"; exit 1; }
+          version=$(jq -r .version "$dir/addon.json")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version '$version' must be x.y.z"; exit 1; }
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aiostreams-addons/$ADDON
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${{ steps.meta.outputs.version }}" \
+            --label "org.opencontainers.image.title=$(jq -r .title "${{ steps.meta.outputs.dir }}/addon.json")" \
+            --label "org.opencontainers.image.description=$(jq -r .description "${{ steps.meta.outputs.dir }}/addon.json")" \
+            -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
+            "${{ steps.meta.outputs.dir }}"
+
+      - name: Smoke test
+        run: |
+          test=${{ steps.meta.outputs.dir }}/smoke-test.sh
+          if [ -x "$test" ]; then "$test" "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"; else echo "no smoke-test.sh"; fi
+
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ref=${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$ref" >/dev/null 2>&1; then
+            echo "::notice title=$ADDON::$ref is already published - raise the version in addon.json to release this build"
+            exit 0
+          fi
+          docker push "$ref"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$ref")
+          echo "::notice title=$ADDON published::$digest"
+          echo "### $ADDON ${{ steps.meta.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${ref}@${digest##*@}\`" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,5 @@
 const express = require("express");
+const fs = require("fs");
 const path = require("path");
 const addon = express();
 const { parseConfig } = require("./lib/utils");
@@ -18,32 +19,45 @@ addon.use((req, res, next) => {
   next();
 });
 
+// Path prefix the addon is served under (e.g. "/tmdb-collection"), so that several addons can share
+// one host. Empty = served at the root, as upstream does.
+const BASE_PATH = (process.env.BASE_PATH || "").replace(/\/+$/, "");
+const router = express.Router();
+const configurePage = fs
+  .readFileSync(path.join(__dirname, "/Public/index.html"), "utf8")
+  .replaceAll("__BASE_PATH__", BASE_PATH);
+
+// Liveness/readiness probe: no TMDB call, outside the base path.
+addon.get("/healthz", function (_, res) {
+  res.type("text/plain").send("ok\n");
+});
+
 // Response helper
 const respond = function (res, data) {
   res.setHeader("Content-Type", "application/json");
   res.send(data);
 };
 
-addon.get("/", async function (_, res) {
-  res.redirect("/configure");
+router.get("/", async function (_, res) {
+  res.redirect(BASE_PATH + "/configure");
 });
 
 // Configure endpoint - serve static files only for configure route
-addon.get("/:config?/configure", async function (req, res) {
-  res.sendFile(path.join(__dirname, "/Public/index.html"));
+router.get("/:config?/configure", async function (req, res) {
+  res.type("html").send(configurePage);
 });
 
 // Serve static files from Public directory
-addon.use(express.static(path.join(__dirname, "Public")));
+router.use(express.static(path.join(__dirname, "Public"), { index: false }));
 
-addon.get("/:config?/manifest.json", async function (req, res) {
+router.get("/:config?/manifest.json", async function (req, res) {
   let config = parseConfig(req.params.config);
   const manifest = await getManifest(config);
   respond(res, manifest);
 });
 
 // Type validation middleware
-addon.param("type", async function (req, res, next, val) {
+router.param("type", async function (req, res, next, val) {
   try {
     let config = parseConfig(req.params.config);
     const manifest = await getManifest(config);
@@ -59,24 +73,26 @@ addon.param("type", async function (req, res, next, val) {
   }
 });
 
-addon.get("/:config/catalog/:type/:id/:extra?.json", async function (req, res) {
+router.get("/:config/catalog/:type/:id/:extra?.json", async function (req, res) {
   req.config = parseConfig(req.params.config);
   const response = await getCatalogResponse(req);
   respond(res, response);
 });
 
-addon.get("/:config/meta/:type/:id.json", async function (req, res) {
+router.get("/:config/meta/:type/:id.json", async function (req, res) {
   req.config = parseConfig(req.params.config);
   const response = await getMetaResponse(req);
   respond(res, response);
 });
 
-addon.get("/:config/stream/:type/:id.json", async function (req, res) {
+router.get("/:config/stream/:type/:id.json", async function (req, res) {
   req.config = parseConfig(req.params.config);
   // console.log("headers", req.headers);
   const response = await getStreamResponse(req);
   respond(res, response);
 });
+
+addon.use(BASE_PATH || "/", router);
 
 // Global error handler - ensures CORS headers on error responses
 addon.use((err, req, res, next) => {
