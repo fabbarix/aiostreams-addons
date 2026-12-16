@@ -1,3 +1,4 @@
+const { AsyncLocalStorage } = require("async_hooks");
 const { MovieDb } = require("moviedb-promise");
 const { HttpMethod } = require("moviedb-promise/dist/types");
 const { genres } = require("../Public/genres");
@@ -7,6 +8,19 @@ const { cacheWrapMovieDetails, cacheWrapOthers } = require("./cache");
 
 let moviedb = null;
 let initializationPromise = null;
+
+// Two TMDB clients, each with its own request queue (moviedb-promise throttles per instance).
+// Catalog pre-warming queues hundreds of requests at once; on one shared queue every live request
+// (a search, a catalog nobody asked for yet) waited behind them and ran into its client's timeout.
+// Together they stay under TMDB's limit of roughly 40-50 requests per second.
+const TMDB_RPS = Number(process.env.TMDB_RPS) || 25;
+const TMDB_BACKGROUND_RPS = Number(process.env.TMDB_BACKGROUND_RPS) || 10;
+const backgroundContext = new AsyncLocalStorage();
+
+// Everything fn starts, however deep, talks to TMDB through the background client.
+function runInBackground(fn) {
+  return backgroundContext.run(true, fn);
+}
 
 // Initialize moviedb immediately
 initMovieDb();
@@ -36,7 +50,17 @@ async function initMovieDb() {
   // Create a single initialization promise
   initializationPromise = (async () => {
     console.log(`[${new Date().toISOString()}] Initializing MovieDB`);
-    moviedb = new MovieDb(process.env.TMDB_API_KEY, "https://api.themoviedb.org/3/", 15); //requestsPerSecondLimit = 25, as default = 50 sometimes results in 429 (official limit is around 50)
+    //requestsPerSecondLimit: the default of 50 sometimes results in 429 (official limit is around 50)
+    const live = new MovieDb(process.env.TMDB_API_KEY, "https://api.themoviedb.org/3/", TMDB_RPS);
+    const background = new MovieDb(process.env.TMDB_API_KEY, "https://api.themoviedb.org/3/", TMDB_BACKGROUND_RPS);
+    // The client is picked when a method is looked up, i.e. in the caller's async context.
+    moviedb = new Proxy(live, {
+      get(_target, prop) {
+        const client = backgroundContext.getStore() ? background : live;
+        const value = client[prop];
+        return typeof value === "function" ? value.bind(client) : value;
+      },
+    });
     return moviedb;
   })();
 
@@ -253,6 +277,7 @@ async function getCollectionIDsFromMovieIDs(movieIds) {
 // Export the initialized instance getter
 module.exports = {
   initMovieDb,
+  runInBackground,
   getMovieDetails,
   getCollectionDetails,
   getCollectionIDsFromMovieIDs,

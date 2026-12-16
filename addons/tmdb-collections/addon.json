@@ -2,7 +2,7 @@
   "name": "tmdb-collections",
   "title": "TMDB Collections",
   "description": "Catalogs of TMDB movie collections (film series), collection search and a 'part of a collection' link on movies.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "upstream": {
     "repository": "https://github.com/youchi1/tmdb-collections",
     "commit": "94dc31d194b8f175bf9ec2aab046a0d863e06c3b",

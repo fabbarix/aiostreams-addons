@@ -1,6 +1,7 @@
 const getManifest = require("./getManifest");
 const cron = require("node-cron");
 const getCatalogResponse = require("./getCatalogResponse");
+const { runInBackground } = require("./getTmdb");
 
 async function generateCatalogRequests(config) {
   const manifest = await getManifest(config); //no catalog config, gonna buffer all the catalogs
@@ -45,7 +46,7 @@ async function generateCatalogRequests(config) {
 
 async function bufferCatalog(req) {
   try {
-    await getCatalogResponse(req);
+    await runInBackground(() => getCatalogResponse(req));
   } catch (error) {
     console.error(`Error buffering catalog ${req.params.id}:`, error.message);
   }

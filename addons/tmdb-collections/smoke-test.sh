@@ -34,6 +34,18 @@ grep -q "__BASE_PATH__" <<<"$page" && fail "placeholder left in the configure pa
 [ "$(code "$URL/configure")" = 404 ] || fail "/configure answers outside the base path"
 # No collection found (here: the fake key) must still be a valid, empty Stremio answer.
 [ "$(curl -s -m 30 "$URL$BASE/%7B%7D/stream/movie/tt0000000.json")" = '{"streams":[]}' ] || fail "empty stream answer is not {\"streams\":[]}"
+# Pre-warming must use its own TMDB request queue, also after an await and in nested calls.
+docker exec "$NAME" node -e '
+const t = require("./lib/getTmdb");
+(async () => {
+  const db = await t.initMovieDb();
+  const live = db.queue;
+  const inner = async () => { await new Promise((r) => setTimeout(r, 5)); return db.queue; };
+  const background = await t.runInBackground(async () => { await null; return inner(); });
+  const again = await inner();
+  if (!live || !background || live === background || again !== live) { console.error("queues not separated"); process.exit(1); }
+  process.exit(0); // cache timers would keep it running
+})();' || fail "pre-warming shares the live TMDB queue"
 [ "$(docker exec "$NAME" id -u)" = 1000 ] || fail "not running as uid 1000"
 
 # SIGTERM must stop it at once (no 10 s wait for the kill).
