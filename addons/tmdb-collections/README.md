@@ -13,6 +13,7 @@ repository - so `git log -p -- addons/tmdb-collections/src` shows exactly what w
 | `GET /healthz` (always at the root, no TMDB call) | Container probes. |
 | New Relic removed (`newrelic` dependency, `newrelic.js`, `lib/logger.js`); `npm start` is plain `node server.js`. | No telemetry to a third party; ~140 fewer packages. |
 | Exits at once on SIGTERM/SIGINT. | Node as PID 1 ignores them otherwise. |
+| The stream route answers `{"streams": []}` for a movie that is in no collection (upstream: a bare `[]`). | The Stremio protocol wants an object; AIOStreams reports the bare array as a failed addon ("streams is not an array"). |
 | `beamup.json`, `.DS_Store` removed. | Upstream's hosting leftovers. |
 
 ## Settings (environment)

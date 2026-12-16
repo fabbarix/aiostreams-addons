@@ -17,7 +17,7 @@ async function getStreamResponse(req) {
 
     //if cached, but not part of collection, return empty
     if (collection === "npoc") {
-      return [];
+      return { streams: [] };
     }
 
     //if not cached, get it and cache it under imdbId
@@ -29,7 +29,7 @@ async function getStreamResponse(req) {
     //if not part of collection, return empty
     if (!collection?.id) {
       //   console.log("not part of collection");
-      return [];
+      return { streams: [] };
     }
 
     return {
@@ -45,7 +45,7 @@ async function getStreamResponse(req) {
     };
   } catch (error) {
     console.error("Error in stream endpoint:", error.code, error.message, error.stack);
-    return [];
+    return { streams: [] };
   }
 }
 

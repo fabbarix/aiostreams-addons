@@ -32,6 +32,8 @@ grep -q "__BASE_PATH__" <<<"$page" && fail "placeholder left in the configure pa
 [ "$(code "$URL$BASE/%7B%22language%22%3A%22it%22%7D/configure")" = 200 ] || fail "configure page with a configuration"
 [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$URL$BASE")" = "302 $URL$BASE/configure" ] || fail "redirect of $BASE"
 [ "$(code "$URL/configure")" = 404 ] || fail "/configure answers outside the base path"
+# No collection found (here: the fake key) must still be a valid, empty Stremio answer.
+[ "$(curl -s -m 30 "$URL$BASE/%7B%7D/stream/movie/tt0000000.json")" = '{"streams":[]}' ] || fail "empty stream answer is not {\"streams\":[]}"
 [ "$(docker exec "$NAME" id -u)" = 1000 ] || fail "not running as uid 1000"
 
 # SIGTERM must stop it at once (no 10 s wait for the kill).
