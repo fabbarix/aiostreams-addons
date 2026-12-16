@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="shortcut icon" href="https://github.com/youchi1/tmdb-collections/raw/main/Images/favicon.png" type="image/x-icon" />
+    <title>TMDB Collections - Stremio Addon</title>
+    <script src="/languages.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+        background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+        color: #ffffff;
+      }
+
+      .container {
+        text-align: center;
+        padding: 2rem 1rem 1rem 1rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: calc(100% - 2rem);
+        max-width: 800px;
+        margin: 0 auto;
+        box-sizing: border-box;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin: 0;
+        color: #00b4d8;
+      }
+
+      .author {
+        font-size: 0.9rem;
+        color: #ccc;
+        margin: 0;
+        text-align: center;
+      }
+
+      .author a {
+        color: #00b4d8;
+        text-decoration: none;
+      }
+
+      p {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+        color: #ccc;
+        max-width: 600px;
+        line-height: 1.6;
+      }
+
+      .install-button {
+        display: inline-block;
+        padding: 1rem 2rem 1rem 2rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #ffffff;
+        background: linear-gradient(45deg, #00b4d8 0%, #0077b6 100%);
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 4px 15px rgba(0, 180, 216, 0.3);
+        position: relative;
+        padding-right: 3rem;
+      }
+      
+      .install-button-container {
+        position: relative;
+        display: inline-block;
+        transition: transform 0.2s ease;
+      }
+      
+      .install-dropdown-toggle {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+      
+      .install-dropdown-toggle::after {
+        content: "▼";
+        font-size: 10px;
+        color: white;
+      }
+      
+      .install-dropdown {
+        position: absolute;
+        top: calc(100% + 5px);
+        right: 0;
+        background-color: #333;
+        border-radius: 5px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+        display: none;
+        overflow: hidden;
+      }
+      
+      .install-dropdown.show {
+        display: block;
+      }
+      
+      .install-dropdown-item {
+        padding: 10px 15px;
+        color: white;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.2s ease;
+      }
+      
+      .install-dropdown-item:hover {
+        background-color: #444;
+      }
+      
+      .copy-success {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        right: 0;
+        background-color: #333;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.9rem;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+      }
+      
+      .copy-success.show {
+        opacity: 1;
+      }
+
+      footer {
+        padding: 1rem;
+      }
+      
+      .config-section {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        width: 100%;
+        max-width: 600px;
+      }
+      
+      .config-title {
+        font-size: 1.5rem;
+        margin-top: 0;
+        margin-bottom: 1rem;
+        color: #00b4d8;
+      }
+      
+      .config-option {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1rem;
+        justify-content: space-between;
+      }
+      
+      .config-option label {
+        font-size: 1.1rem;
+        margin-right: 1rem;
+      }
+      
+      .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+        flex-shrink: 0;
+      }
+      
+      .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #333;
+        transition: .4s;
+        border-radius: 34px;
+      }
+      
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 26px;
+        width: 26px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+      }
+      
+      input:checked + .slider {
+        background-color: #00b4d8;
+      }
+      
+      input:focus + .slider {
+        box-shadow: 0 0 1px #00b4d8;
+      }
+      
+      input:checked + .slider:before {
+        transform: translateX(26px);
+      }
+      
+      input:disabled + .slider {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      
+      input:disabled + .slider:before {
+        opacity: 0.8;
+      }
+      
+      .catalog-list {
+        width: 100%;
+        margin-top: 1rem;
+        border: 1px solid #333;
+        border-radius: 5px;
+        background-color: #222;
+        position: relative;
+      }
+      
+      .catalog-item {
+        display: flex;
+        align-items: center;
+        padding: 0.8rem;
+        border-bottom: 1px solid #333;
+        cursor: move;
+        transition: background-color 0.2s ease;
+        background-color: #222;
+      }
+      
+      .catalog-item:last-child {
+        border-bottom: none;
+      }
+      
+      .catalog-item-handle {
+        margin-right: 10px;
+        color: #666;
+        cursor: grab;
+      }
+      
+      .catalog-item-name {
+        flex-grow: 1;
+        text-align: left;
+      }
+      
+      .catalog-item.dragging {
+        opacity: 0.7;
+        background-color: #2a2a2a;
+      }
+      
+      .catalog-item.drop-target {
+        border-top: 2px solid #00b4d8;
+        padding-top: calc(0.8rem - 2px);
+      }
+      
+      .catalog-item.drop-target-bottom {
+        border-bottom: 2px solid #00b4d8;
+        padding-bottom: calc(0.8rem - 2px);
+      }
+      
+      .catalog-item.disabled {
+        opacity: 0.5;
+        background-color: #1a1a1a;
+        cursor: not-allowed;
+      }
+      
+      .catalog-toggle {
+        margin-left: 10px;
+        display: flex;
+        align-items: center;
+      }
+      
+      .catalog-toggle .toggle-switch {
+        width: 40px;
+        height: 24px;
+        margin-left: 8px;
+      }
+      
+      .catalog-toggle .slider:before {
+        height: 16px;
+        width: 16px;
+      }
+      
+      .catalog-toggle input:checked + .slider:before {
+        transform: translateX(16px);
+      }
+      
+      .catalog-toggle span {
+        font-size: 0.8rem;
+        color: #777;
+        white-space: nowrap;
+      }
+      
+      .info-icon {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background-color: #00b4d8;
+        color: white;
+        text-align: center;
+        line-height: 18px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-left: 8px;
+        cursor: help;
+        position: relative;
+      }
+      
+      .info-tooltip {
+        visibility: hidden;
+        width: 250px;
+        background-color: #333;
+        color: #fff;
+        text-align: left;
+        border-radius: 6px;
+        padding: 10px;
+        position: absolute;
+        z-index: 1;
+        bottom: 125%;
+        left: 50%;
+        margin-left: -125px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        font-weight: normal;
+        font-size: 0.9rem;
+        line-height: 1.4;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+      
+      .info-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        margin-left: -5px;
+        border-width: 5px;
+        border-style: solid;
+        border-color: #333 transparent transparent transparent;
+      }
+      
+      .info-icon:hover .info-tooltip {
+        visibility: visible;
+        opacity: 1;
+      }
+      
+      .info-tooltip ul {
+        margin: 5px 0;
+        padding-left: 20px;
+      }
+      
+      .info-tooltip li {
+        margin-bottom: 5px;
+      }
+      
+      .language-select {
+        background-color: #333;
+        color: white;
+        border: 1px solid #444;
+        border-radius: 5px;
+        padding: 8px 12px;
+        font-size: 1rem;
+        min-width: 200px;
+        cursor: pointer;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px top 50%;
+        background-size: 12px auto;
+        padding-right: 30px;
+      }
+      
+      .language-select:hover {
+        background-color: #444;
+      }
+      
+      .language-select:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 180, 216, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+        <h1>TMDB Collections</h1>
+      <p>
+        Addon lets you explore TMDB Collections, which are essentially grouped movie series. Discover collections featuring newly released movies or browse catalogs of popular and top-rated collections. You can filter by genre or search collections by actor, director, writer, movie or collection name in any language.
+      </p>
+      
+      <div class="config-section">
+        
+        <div class="config-option">
+          <label for="enableAdultContent">Enable adult content</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="enableAdultContent">
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <div class="config-option">
+          <label for="enableSearch">Enable search</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="enableSearch" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <div class="config-option">
+          <label for="enableCollectionFromMovie">Discover and open collections from movie details page</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="enableCollectionFromMovie" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <div class="config-option">
+          <label for="language">Language</label>
+          <select id="language" class="language-select">
+            <option value="en">English (Default)</option>
+            <!-- Options will be populated from languages data -->
+          </select>
+        </div>
+        
+        <div class="config-option">
+          <label>Catalogs
+            <span class="info-icon">i
+              <span class="info-tooltip">
+                <strong>Catalog Options:</strong>
+                <ul>
+                  <li>Toggle catalogs on/off using the switches</li>
+                  <li>Drag and drop to reorder catalogs</li>
+                  <li>Enable "Discover only" to show catalogs only in Discover section</li>
+                </ul>
+              </span>
+            </span>
+          </label>
+        </div>
+        
+        <div class="catalog-list" id="catalogList">
+          <div class="catalog-item" data-id="popular">
+            <div class="catalog-item-handle">☰</div>
+            <div class="catalog-item-name">Popular</div>
+            <div class="catalog-toggle">
+              <span>Enabled</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked class="catalog-checkbox" id="catalog-popular" title="Enable Popular catalog">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="catalog-toggle">
+              <span>Discover only</span>
+              <label class="toggle-switch" title="Show in Discover only">
+                <input type="checkbox" class="catalog-discover-only" id="catalog-popular-discover" title="Show in Discover only">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="catalog-item" data-id="newReleases">
+            <div class="catalog-item-handle">☰</div>
+            <div class="catalog-item-name">New Releases</div>
+            <div class="catalog-toggle">
+              <span>Enabled</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked class="catalog-checkbox" id="catalog-newReleases" title="Enable New Releases catalog">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="catalog-toggle">
+              <span>Discover only</span>
+              <label class="toggle-switch" title="Show in Discover only">
+                <input type="checkbox" class="catalog-discover-only" id="catalog-newReleases-discover" title="Show in Discover only">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="catalog-item" data-id="topRated">
+            <div class="catalog-item-handle">☰</div>
+            <div class="catalog-item-name">Top Rated</div>
+            <div class="catalog-toggle">
+              <span>Enabled</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked class="catalog-checkbox" id="catalog-topRated" title="Enable Top Rated catalog">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="catalog-toggle">
+              <span>Discover only</span>
+              <label class="toggle-switch" title="Show in Discover only">
+                <input type="checkbox" class="catalog-discover-only" id="catalog-topRated-discover" title="Show in Discover only">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="catalog-item" data-id="topRatedByCountry">
+            <div class="catalog-item-handle">☰</div>
+            <div class="catalog-item-name">Top Rated By Country</div>
+            <div class="catalog-toggle">
+              <span>Enabled</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked class="catalog-checkbox" id="catalog-topRatedByCountry" title="Enable Top Rated By Country catalog">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="catalog-toggle">
+              <span>Discover only</span>
+              <label class="toggle-switch" title="Show in Discover only">
+                <input type="checkbox" class="catalog-discover-only" id="catalog-topRatedByCountry-discover" title="Show in Discover only" checked disabled>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="catalog-item" data-id="topRatedByCompany">
+            <div class="catalog-item-handle">☰</div>
+            <div class="catalog-item-name">Top Rated By Company</div>
+            <div class="catalog-toggle">
+              <span>Enabled</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked class="catalog-checkbox" id="catalog-topRatedByCompany" title="Enable Top Rated By Company catalog">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="catalog-toggle">
+              <span>Discover only</span>
+              <label class="toggle-switch" title="Show in Discover only">
+                <input type="checkbox" class="catalog-discover-only" id="catalog-topRatedByCompany-discover" title="Show in Discover only" checked disabled>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="install-button-container">
+        <a href="#" id="installButton" class="install-button">Install</a>
+        <div class="install-dropdown-toggle" id="dropdownToggle"></div>
+        <div class="install-dropdown" id="installDropdown">
+          <div class="install-dropdown-item" id="copyUrlButton">Copy URL</div>
+        </div>
+        <div class="copy-success" id="copySuccess">URL copied!</div>
+      </div>
+    </div>
+    <script>
+      // Drag and drop functionality for catalog list
+      let draggedItem = null;
+      let touchStartY = 0;
+      let touchCurrentTarget = null;
+      
+      // Handle install button hover behavior
+      const installButtonContainer = document.querySelector('.install-button-container');
+      const installButton = document.querySelector('.install-button');
+      const dropdownToggle = document.querySelector('.install-dropdown-toggle');
+      
+      // Populate language select box
+      function populateLanguageSelect() {
+        const languageSelect = document.getElementById('language');
+        
+        // Sort languages by name or english_name
+        const sortedLanguages = [...languages].sort((a, b) => {
+          const aName = a.english_name || a.name;
+          const bName = b.english_name || b.name;
+          return aName.localeCompare(bName);
+        });
+        
+        // Add options to select box
+        sortedLanguages.forEach(lang => {
+          if (lang.iso_639_1 && (lang.name || lang.english_name)) {
+            const displayName = lang.name ? `${lang.english_name} (${lang.name})` : lang.english_name;
+            const option = document.createElement('option');
+            option.value = lang.iso_639_1;
+            option.textContent = displayName;
+            languageSelect.appendChild(option);
+          }
+        });
+        
+        // Add event listener for language change
+        languageSelect.addEventListener('change', updateUrlWithConfig);
+      }
+      
+      // Initialize language select after DOM is loaded
+      document.addEventListener('DOMContentLoaded', populateLanguageSelect);
+      
+      // Function to update URL with current configuration
+      function updateUrlWithConfig() {
+        const config = getConfiguration();
+        const configParam = encodeURIComponent(JSON.stringify(config));
+        const newUrl = window.location.pathname.split('/')[0] + '/' + configParam + '/configure';
+        window.history.replaceState({}, '', newUrl);
+      }
+      
+      // Function to get current configuration
+      function getConfiguration() {
+        const enableAdultContent = document.getElementById('enableAdultContent').checked;
+        const enableSearch = document.getElementById('enableSearch').checked;
+        const enableCollectionFromMovie = document.getElementById('enableCollectionFromMovie').checked;
+        const language = document.getElementById('language').value;
+        
+        const catalogItems = document.querySelectorAll('.catalog-item');
+        const enabledCatalogs = Array.from(catalogItems)
+          .filter(item => item.querySelector('.catalog-checkbox').checked)
+          .map(item => item.dataset.id);
+        
+        // Get discover only settings for each catalog
+        const discoverOnly = {};
+        catalogItems.forEach(item => {
+          const catalogId = item.dataset.id;
+          const discoverOnlyCheckbox = item.querySelector('.catalog-discover-only');
+          if (discoverOnlyCheckbox) {
+            // Always set topRatedByCountry and topRatedByCompany to true (locked enabled)
+            if (catalogId === 'topRatedByCountry' || catalogId === 'topRatedByCompany') {
+              discoverOnly[catalogId] = true;
+            } else {
+              discoverOnly[catalogId] = discoverOnlyCheckbox.checked;
+            }
+          }
+        });
+        
+        return {
+          enableAdultContent,
+          enableSearch,
+          enableCollectionFromMovie,
+          language,
+          catalogList: enabledCatalogs,
+          discoverOnly
+        };
+      }
+      
+      // Function to apply configuration from URL
+      function applyConfigurationFromUrl() {
+        const pathParts = window.location.pathname.split('/');
+        if (pathParts.length >= 2 && pathParts[1]) {
+          try {
+            const configParam = decodeURIComponent(pathParts[1]);
+            const config = JSON.parse(configParam);
+            
+            // Apply adult content setting
+            if (config.enableAdultContent !== undefined) {
+              document.getElementById('enableAdultContent').checked = config.enableAdultContent;
+            }
+            
+            // Apply search setting
+            if (config.enableSearch !== undefined) {
+              document.getElementById('enableSearch').checked = config.enableSearch;
+            }
+            
+            // Apply collection from movie setting
+            if (config.enableCollectionFromMovie !== undefined) {
+              document.getElementById('enableCollectionFromMovie').checked = config.enableCollectionFromMovie;
+            }
+            
+            // Apply language setting
+            if (config.language !== undefined) {
+              document.getElementById('language').value = config.language;
+            }
+            
+            // Apply catalog settings
+            if (config.catalogList && Array.isArray(config.catalogList)) {
+              const catalogList = document.getElementById('catalogList');
+              const catalogItems = {};
+              const disabledCatalogs = [];
+              
+              // First, mark all catalogs as disabled and collect them
+              document.querySelectorAll('.catalog-item').forEach(item => {
+                const checkbox = item.querySelector('.catalog-checkbox');
+                checkbox.checked = false;
+                item.classList.add('disabled');
+                catalogItems[item.dataset.id] = item;
+                
+                // Set discover only setting if available
+                if (config.discoverOnly && config.discoverOnly[item.dataset.id] !== undefined) {
+                  const discoverOnlyCheckbox = item.querySelector('.catalog-discover-only');
+                  if (discoverOnlyCheckbox) {
+                    // Keep topRatedByCountry and topRatedByCompany locked as enabled
+                    if (item.dataset.id === 'topRatedByCountry' || item.dataset.id === 'topRatedByCompany') {
+                      discoverOnlyCheckbox.checked = true;
+                      discoverOnlyCheckbox.disabled = true;
+                    } else {
+                      discoverOnlyCheckbox.checked = config.discoverOnly[item.dataset.id];
+                    }
+                  }
+                }
+                
+                // Remove all items from the list so we can reorder them
+                catalogList.removeChild(item);
+                
+                // Add to disabled catalogs list
+                disabledCatalogs.push(item);
+              });
+              
+              // Add enabled catalogs in the order specified in config.catalogList
+              config.catalogList.forEach(catalogId => {
+                const item = catalogItems[catalogId];
+                if (item) {
+                  // Enable the catalog
+                  const checkbox = item.querySelector('.catalog-checkbox');
+                  checkbox.checked = true;
+                  item.classList.remove('disabled');
+                  
+                  // Add to the list in the specified order
+                  catalogList.appendChild(item);
+                  
+                  // Remove from disabled catalogs
+                  const index = disabledCatalogs.indexOf(item);
+                  if (index !== -1) {
+                    disabledCatalogs.splice(index, 1);
+                  }
+                }
+              });
+              
+              // Add remaining disabled catalogs at the bottom
+              disabledCatalogs.forEach(item => {
+                catalogList.appendChild(item);
+              });
+            }
+          } catch (error) {
+            console.error('Error parsing configuration from URL:', error);
+          }
+        }
+      }
+      
+      // Simplified hover effects with a single function
+      function setButtonHoverState(isHovered) {
+        installButtonContainer.style.transform = isHovered ? 'translateY(-2px)' : 'translateY(0)';
+        installButton.style.boxShadow = isHovered ? 
+          '0 6px 20px rgba(0, 180, 216, 0.4)' : 
+          '0 4px 15px rgba(0, 180, 216, 0.3)';
+        dropdownToggle.style.background = isHovered ? 
+          'rgba(255, 255, 255, 0.3)' : 
+          'rgba(255, 255, 255, 0.2)';
+      }
+      
+      // Add hover effect to both button and dropdown toggle
+      installButtonContainer.addEventListener('mouseenter', () => setButtonHoverState(true));
+      installButtonContainer.addEventListener('mouseleave', () => setButtonHoverState(false));
+      
+      // Ensure dropdown toggle triggers container hover
+      dropdownToggle.addEventListener('mouseenter', (e) => {
+        e.stopPropagation();
+        setButtonHoverState(true);
+      });
+      
+      // Consolidated drag and drop functionality
+      function handleDragStart(e) {
+        if (this.classList.contains('disabled')) {
+          e.preventDefault();
+          return false;
+        }
+        
+        draggedItem = this;
+        this.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', ''); // Required for Firefox
+      }
+      
+      // Touch event handlers for mobile drag and drop
+      function handleTouchStart(e) {
+        // Don't initiate drag if clicking on a toggle or checkbox
+        if (this.classList.contains('disabled') || 
+            e.target.closest('.toggle-switch') || 
+            e.target.closest('input[type="checkbox"]')) {
+          return;
+        }
+        
+        // Only handle touch on the drag handle or item name
+        if (!e.target.closest('.catalog-item-handle') && !e.target.closest('.catalog-item-name')) {
+          return;
+        }
+        
+        const touch = e.touches[0];
+        touchStartY = touch.clientY;
+        touchCurrentTarget = this;
+        this.classList.add('dragging');
+        
+        // Prevent scrolling while dragging
+        e.preventDefault();
+      }
+      
+      function handleTouchMove(e) {
+        if (!touchCurrentTarget) return;
+        
+        // Don't continue drag if we're over a toggle or checkbox
+        if (e.target.closest('.toggle-switch') || e.target.closest('input[type="checkbox"]')) {
+          touchCurrentTarget.classList.remove('dragging');
+          touchCurrentTarget = null;
+          return;
+        }
+        
+        const touch = e.touches[0];
+        const currentY = touch.clientY;
+        
+        // Move the element
+        const list = document.getElementById('catalogList');
+        const items = Array.from(list.querySelectorAll('.catalog-item:not(.dragging)'));
+        
+        // Clear all drop targets
+        items.forEach(item => {
+          item.classList.remove('drop-target', 'drop-target-bottom');
+        });
+        
+        // Find the element we're hovering over
+        const hoveredItem = items.find(item => {
+          const rect = item.getBoundingClientRect();
+          return currentY >= rect.top && currentY <= rect.bottom;
+        });
+        
+        if (hoveredItem) {
+          const rect = hoveredItem.getBoundingClientRect();
+          const threshold = rect.top + (rect.height / 2);
+          
+          if (currentY < threshold) {
+            hoveredItem.classList.add('drop-target');
+          } else {
+            hoveredItem.classList.add('drop-target-bottom');
+          }
+        }
+        
+        // Prevent scrolling while dragging
+        e.preventDefault();
+      }
+      
+      function handleTouchEnd(e) {
+        if (!touchCurrentTarget) return;
+        
+        // Don't complete drag if we're over a toggle or checkbox
+        if (e.target.closest('.toggle-switch') || e.target.closest('input[type="checkbox"]')) {
+          touchCurrentTarget.classList.remove('dragging');
+          touchCurrentTarget = null;
+          return;
+        }
+        
+        const touch = e.changedTouches[0];
+        const currentY = touch.clientY;
+        const list = document.getElementById('catalogList');
+        const items = Array.from(list.querySelectorAll('.catalog-item:not(.dragging)'));
+        
+        // Find the element we're hovering over
+        const hoveredItem = items.find(item => {
+          const rect = item.getBoundingClientRect();
+          return currentY >= rect.top && currentY <= rect.bottom;
+        });
+        
+        if (hoveredItem) {
+          const rect = hoveredItem.getBoundingClientRect();
+          const threshold = rect.top + (rect.height / 2);
+          
+          if (currentY < threshold) {
+            list.insertBefore(touchCurrentTarget, hoveredItem);
+          } else {
+            const nextItem = hoveredItem.nextElementSibling;
+            if (nextItem) {
+              list.insertBefore(touchCurrentTarget, nextItem);
+            } else {
+              list.appendChild(touchCurrentTarget);
+            }
+          }
+          
+          // Update URL with new configuration after drag and drop
+          updateUrlWithConfig();
+        }
+        
+        // Clean up
+        touchCurrentTarget.classList.remove('dragging');
+        items.forEach(item => {
+          item.classList.remove('drop-target', 'drop-target-bottom');
+        });
+        touchCurrentTarget = null;
+      }
+      
+      function handleDragOver(e) {
+        if (e.preventDefault) e.preventDefault();
+        
+        if (this.classList.contains('disabled') || this === draggedItem) return false;
+        
+        e.dataTransfer.dropEffect = 'move';
+        
+        // Clear all drop targets
+        document.querySelectorAll('.catalog-item').forEach(item => {
+          item.classList.remove('drop-target', 'drop-target-bottom');
+        });
+        
+        // Determine position for drop indicator
+        const rect = this.getBoundingClientRect();
+        const mouseY = e.clientY;
+        const threshold = rect.top + (rect.height / 2);
+        
+        const list = document.getElementById('catalogList');
+        const items = Array.from(list.querySelectorAll('.catalog-item:not(.dragging)'));
+        const isLastItem = items[items.length - 1] === this;
+        
+        if (mouseY < threshold) {
+          this.classList.add('drop-target');
+        } else if (isLastItem) {
+          this.classList.add('drop-target-bottom');
+        } else {
+          const nextItem = this.nextElementSibling;
+          if (nextItem && !nextItem.classList.contains('dragging')) {
+            nextItem.classList.add('drop-target');
+          }
+        }
+        
+        return false;
+      }
+      
+      function handleDrop(e) {
+        if (e.stopPropagation) e.stopPropagation();
+        
+        if (this === draggedItem) return false;
+        
+        const rect = this.getBoundingClientRect();
+        const mouseY = e.clientY;
+        const threshold = rect.top + (rect.height / 2);
+        
+        const list = document.getElementById('catalogList');
+        const items = Array.from(list.querySelectorAll('.catalog-item:not(.dragging)'));
+        const isLastItem = items[items.length - 1] === this;
+        
+        if (mouseY < threshold) {
+          list.insertBefore(draggedItem, this);
+        } else if (isLastItem) {
+          list.appendChild(draggedItem);
+        } else {
+          const nextItem = this.nextElementSibling;
+          if (nextItem) {
+            list.insertBefore(draggedItem, nextItem);
+          } else {
+            list.appendChild(draggedItem);
+          }
+        }
+        
+        // Clear all drop targets
+        document.querySelectorAll('.catalog-item').forEach(item => {
+          item.classList.remove('drop-target', 'drop-target-bottom');
+        });
+        
+        // Update URL with new configuration after drag and drop
+        updateUrlWithConfig();
+        
+        return false;
+      }
+      
+      function handleDragEnd() {
+        this.classList.remove('dragging');
+        document.querySelectorAll('.catalog-item').forEach(item => {
+          item.classList.remove('drop-target', 'drop-target-bottom');
+        });
+        draggedItem = null;
+      }
+      
+      function initDragAndDrop() {
+        const items = document.querySelectorAll('.catalog-item');
+        
+        items.forEach(item => {
+          // Desktop drag and drop
+          item.setAttribute('draggable', 'true');
+          item.addEventListener('dragstart', handleDragStart);
+          item.addEventListener('dragover', handleDragOver);
+          item.addEventListener('dragenter', e => e.preventDefault());
+          item.addEventListener('dragleave', function() {
+            this.classList.remove('drop-target', 'drop-target-bottom');
+          });
+          item.addEventListener('drop', handleDrop);
+          item.addEventListener('dragend', handleDragEnd);
+          
+          // Mobile touch events
+          item.addEventListener('touchstart', handleTouchStart, { passive: false });
+          item.addEventListener('touchmove', handleTouchMove, { passive: false });
+          item.addEventListener('touchend', handleTouchEnd);
+          
+          // Add event listener for catalog toggle
+          const checkbox = item.querySelector('.catalog-checkbox');
+          if (checkbox) {
+            checkbox.addEventListener('change', function() {
+              const catalogItem = this.closest('.catalog-item');
+              catalogItem.classList.toggle('disabled', !this.checked);
+              // Update URL when catalog is toggled
+              updateUrlWithConfig();
+            });
+          }
+          
+          // Add event listener for discover only toggle (skip disabled ones)
+          const discoverOnlyCheckbox = item.querySelector('.catalog-discover-only');
+          if (discoverOnlyCheckbox && !discoverOnlyCheckbox.disabled) {
+            discoverOnlyCheckbox.addEventListener('change', updateUrlWithConfig);
+          }
+        });
+      }
+      
+      // Initialize drag and drop
+      initDragAndDrop();
+      
+      // Add event listeners for configuration changes
+      document.getElementById('enableAdultContent').addEventListener('change', updateUrlWithConfig);
+      document.getElementById('enableSearch').addEventListener('change', updateUrlWithConfig);
+      document.getElementById('enableCollectionFromMovie').addEventListener('change', updateUrlWithConfig);
+      
+      // Function to generate the install link
+      function generateInstallLink(forCopy = false) {
+        const config = getConfiguration();
+        const configParam = encodeURIComponent(JSON.stringify(config));
+        
+        if (forCopy) {
+          // For copying, use https URL
+          return "https://" + window.location.host + "/" + configParam + "/manifest.json";
+        } else {
+          // For direct installation, use stremio protocol
+          return "stremio://" + window.location.host + "/" + configParam + "/manifest.json";
+        }
+      }
+      
+      // Handle install button click
+      document.getElementById("installButton").addEventListener("click", function(e) {
+        e.preventDefault();
+        window.location.href = generateInstallLink();
+      });
+      
+      // Handle dropdown toggle
+      document.getElementById("dropdownToggle").addEventListener("click", function(e) {
+        e.stopPropagation();
+        document.getElementById("installDropdown").classList.toggle("show");
+      });
+      
+      // Handle copy URL button
+      document.getElementById("copyUrlButton").addEventListener("click", function() {
+        const installLink = generateInstallLink(true);
+        
+        navigator.clipboard.writeText(installLink).catch(() => {
+          // Fallback for browsers that don't support clipboard API
+          const tempInput = document.createElement("input");
+          tempInput.value = installLink;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand("copy");
+          document.body.removeChild(tempInput);
+        });
+        
+        // Hide dropdown and show success message
+        document.getElementById("installDropdown").classList.remove("show");
+        const successMessage = document.getElementById("copySuccess");
+        successMessage.classList.add("show");
+        setTimeout(() => successMessage.classList.remove("show"), 2000);
+      });
+      
+      // Close dropdown when clicking outside
+      document.addEventListener("click", function(e) {
+        if (!e.target.matches('.install-dropdown-toggle, .install-dropdown, .install-dropdown-item')) {
+          document.getElementById("installDropdown").classList.remove("show");
+        }
+      });
+      
+      // Apply configuration from URL on page load
+      document.addEventListener('DOMContentLoaded', applyConfigurationFromUrl);
+    </script>
+  </body>
+  <footer>
+    <p class="author">
+      To report issues or suggest improvements, please visit 
+      <a href="https://github.com/youchi1/tmdb-collections" target="_blank" rel="noopener">TMDB Collections</a>.<br>
+      Created by <a href="https://github.com/youchi1" target="_blank" rel="noopener">youchi</a>
+    </p>
+  </footer>
+</html>
