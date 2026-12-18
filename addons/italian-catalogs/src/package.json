@@ -1,0 +1,14 @@
+{
+  "name": "italian-catalogs",
+  "private": true,
+  "description": "Stremio addon: latest and popular Italian-language movies and series from TMDB",
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
